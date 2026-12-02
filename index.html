@@ -7,19 +7,24 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="page">
-    <div class="topbar" id="auth"></div>
-
-    <header class="hero">
-      <h1>Product Catalog</h1>
-      <p id="subtitle">T-shirts, mugs and tote bags.</p>
-    </header>
-
-    <main>
-      <div id="status" class="status" role="status">Loading products…</div>
-      <div id="list" class="grid"></div>
-    </main>
+  <div class="hero-band">
+    <div class="wrap">
+      <div class="topbar" id="auth"></div>
+      <header class="hero">
+        <h1>Product Catalog</h1>
+        <div class="hero-sub">
+          <p>T-shirts, mugs and tote bags.</p>
+          <span class="count" id="count" hidden></span>
+        </div>
+      </header>
+    </div>
   </div>
+
+  <main class="wrap catalog">
+    <div id="status" class="status" role="status">Loading products…</div>
+    <div id="list" class="grid"></div>
+  </main>
+
 
   <script src="config.js"></script>
   <script>
@@ -95,6 +100,9 @@
         const status = document.getElementById("status");
         if (!items.length) { status.textContent = "No products yet."; return; }
         status.remove();
+        const count = document.getElementById("count");
+        count.textContent = items.length + (items.length === 1 ? " product" : " products");
+        count.hidden = false;
         document.getElementById("list").append(...items.map(card));
       })
       .catch(() => {
