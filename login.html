@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in or sign up</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="auth-wrap">
+    <aside class="auth-panel">
+      <a href="index.html">Back to the catalog</a>
+      <div>
+        <h1 id="headline">Welcome back</h1>
+        <p id="subline">Log in with the email you signed up with.</p>
+      </div>
+    </aside>
+
+    <main class="auth-main">
+      <div class="card">
+        <div class="seg" role="tablist">
+          <button id="tab-login" role="tab" aria-selected="true" type="button">Log in</button>
+          <button id="tab-register" role="tab" aria-selected="false" type="button">Sign up</button>
+        </div>
+
+        <form id="form" novalidate>
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="email" required>
+
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+          <p class="hint" id="hint" hidden>Use at least 6 characters.</p>
+
+          <button id="submit" class="primary" type="submit">Log in</button>
+          <div id="msg" role="alert"></div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    let mode = "login";
+
+    function setMode(m) {
+      mode = m;
+      const login = m === "login";
+      $("tab-login").setAttribute("aria-selected", login);
+      $("tab-register").setAttribute("aria-selected", !login);
+      $("submit").textContent = login ? "Log in" : "Create account";
+      $("headline").textContent = login ? "Welcome back" : "Create your account";
+      $("subline").textContent = login
+        ? "Log in with the email you signed up with."
+        : "Sign up with an email and a password.";
+      $("password").autocomplete = login ? "current-password" : "new-password";
+      $("hint").hidden = login;
+      $("msg").textContent = "";
+      $("msg").className = "";
+    }
+    $("tab-login").onclick = () => setMode("login");
+    $("tab-register").onclick = () => setMode("register");
+
+    function show(text, ok) {
+      $("msg").textContent = text;
+      $("msg").className = ok ? "ok" : "error";
+    }
+
+    $("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = $("email").value.trim();
+      const password = $("password").value;
+      if (!email || !password) { show("Enter your email and password.", false); return; }
+
+      $("submit").disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/${mode}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          show(typeof data.detail === "string" ? data.detail : "Something went wrong (" + res.status + ").", false);
+          return;
+        }
+        if (mode === "register") {
+          setMode("login");
+          show("Account created. Log in to continue.", true);
+          return;
+        }
+        localStorage.setItem("token", data.access_token);
+        localStorage.setItem("email", email);
+        window.location.href = "index.html";
+      } catch (err) {
+        show("Can't reach the server. Check your connection and try again.", false);
+      } finally {
+        $("submit").disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

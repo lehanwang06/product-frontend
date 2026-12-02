@@ -4,33 +4,104 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Product Catalog</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 40px auto; padding: 0 16px; }
-    #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
-    .card { border: 1px solid #ddd; border-radius: 10px; padding: 12px; }
-    .card img { width: 100%; height: 200px; object-fit: cover; border-radius: 6px; }
-    .tag { font-size: 12px; color: #666; text-transform: uppercase; }
-    .price { font-weight: 700; }
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>My Product Catalog</h1>
-  <div id="list">Loading...</div>
+  <div class="page">
+    <div class="topbar" id="auth"></div>
+
+    <header class="hero">
+      <h1>Product Catalog</h1>
+      <p id="subtitle">T-shirts, mugs and tote bags.</p>
+    </header>
+
+    <main>
+      <div id="status" class="status" role="status">Loading products…</div>
+      <div id="list" class="grid"></div>
+    </main>
+  </div>
+
   <script src="config.js"></script>
   <script>
+    const LABELS = { tshirt: "T-shirt", mug: "Mug", tote: "Tote bag" };
+
+    // ----- login state -----
+    const email = localStorage.getItem("email");
+    const auth = document.getElementById("auth");
+    if (localStorage.getItem("token") && email) {
+      const who = document.createElement("span");
+      who.className = "who";
+      who.textContent = email;
+      const out = document.createElement("button");
+      out.className = "pill";
+      out.textContent = "Log out";
+      out.onclick = () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("email");
+        location.reload();
+      };
+      auth.append(who, out);
+    } else {
+      const a = document.createElement("a");
+      a.className = "pill solid";
+      a.href = "login.html";
+      a.textContent = "Log in or sign up";
+      auth.append(a);
+    }
+
+    // ----- products -----
+    function card(p) {
+      const el = document.createElement("article");
+      el.className = "product";
+      el.dataset.cat = p.category;
+
+      const fig = document.createElement("figure");
+      const img = document.createElement("img");
+      img.src = p.image_url;
+      img.alt = p.name;
+      img.loading = "lazy";
+      img.onerror = () => {
+        img.remove();
+        const s = document.createElement("span");
+        s.className = "noimg";
+        s.textContent = "Image unavailable";
+        fig.append(s);
+      };
+      fig.append(img);
+
+      const row = document.createElement("div");
+      row.className = "row";
+      const h = document.createElement("h2");
+      h.textContent = p.name;
+      const price = document.createElement("span");
+      price.className = "price";
+      price.textContent = "$" + Number(p.price).toFixed(2);
+      row.append(h, price);
+
+      const desc = document.createElement("p");
+      desc.textContent = p.description;
+
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = LABELS[p.category] || p.category;
+
+      el.append(fig, row, desc, chip);
+      return el;
+    }
+
     fetch(`${API_BASE}/products`)
-      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(items => {
-        document.getElementById("list").innerHTML = items.map(p => `
-          <div class="card">
-            <img src="${p.image_url}" alt="${p.name}">
-            <div class="tag">${p.category}</div>
-            <h3>${p.name}</h3>
-            <p>${p.description}</p>
-            <div class="price">$${p.price.toFixed(2)}</div>
-          </div>`).join("");
+        const status = document.getElementById("status");
+        if (!items.length) { status.textContent = "No products yet."; return; }
+        status.remove();
+        document.getElementById("list").append(...items.map(card));
       })
-      .catch(e => { document.getElementById("list").textContent = "Failed to load: " + e; });
+      .catch(() => {
+        const status = document.getElementById("status");
+        status.className = "status error";
+        status.textContent = "Couldn't load products. Check that the API is running, then refresh.";
+      });
   </script>
 </body>
 </html>
